@@ -6,7 +6,7 @@
 /*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/06 16:55:48 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/06 16:55:49 by lubatist         ###   ########.fr       */
+/*   Updated: 2026/12/06 18:42:53 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,13 +26,3 @@ void	ft_putnbr_fd(int n, int fd)
 		ft_putnbr_fd(nbr / 10, fd);
 	ft_putchar_fd((nbr % 10) + '0', fd);
 }
-/*
-#include <stdio.h>
-
-int   main(void)
-{       
-        ft_putnbr_fd(-9, 1);
-        ft_putchar_fd('\n', 1);
-        ft_putnbr_fd(-2147483648, 1);
-        return (0);
-}*/

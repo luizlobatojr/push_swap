@@ -6,7 +6,7 @@
 /*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/06 16:56:20 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/06 16:56:21 by lubatist         ###   ########.fr       */
+/*   Updated: 2026/12/06 18:43:04 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -23,13 +23,3 @@ size_t	ft_strlen(const char *s)
 	}
 	return (i);
 }
-/*
-#include <stdio.h>
-
-int        main(void)
-{
-        const char *s = "Hello, World!";
-        size_t    len = ft_strlen(s);
-        printf(" comprimento da string: %zu\n", len);
-        return (0);
-}*/

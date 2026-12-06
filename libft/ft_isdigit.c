@@ -6,7 +6,7 @@
 /*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/06 16:55:34 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/06 16:55:35 by lubatist         ###   ########.fr       */
+/*   Updated: 2026/12/06 18:43:14 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,13 +18,3 @@ int	ft_isdigit(int c)
 		return (1);
 	return (0);
 }
-/*
-#include <stdio.h>
-
-int	main(void)
-{
-	printf("digit: [%d]\n",ft_isdigit('9'));
-	
-	return (0);
-}
-*/

@@ -6,7 +6,7 @@
 /*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/06 16:56:05 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/06 16:56:09 by lubatist         ###   ########.fr       */
+/*   Updated: 2026/12/06 18:43:00 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -27,17 +27,3 @@ int	ft_strcmp(char *s1, char *s2)
 	}
 	return (s1[i] - s2[i]);
 }
-/*int main(void)
-{
-	char src[50] = "Hello World";
-	char dest[50] = "Hllo World";
-	
-	printf("Test:\n");
-	printf(" ft_strcmp: %d\n", ft_strcmp(src, dest));
-	printf(" strcmp: %d\n", strcmp(src, dest));
-
-    return (0);
-    
-
-
-}*/
