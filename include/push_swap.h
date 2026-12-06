@@ -51,4 +51,6 @@ typedef struct s_ctx
 	t_strat	engine;
 }	t_ctx;
 
+int			parse_args(int argc, char **argv, t_opts *o, int **vals);
+
 # endif
