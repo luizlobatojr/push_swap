@@ -6,7 +6,7 @@
 /*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/06 18:43:52 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/06 19:28:57 by lubatist         ###   ########.fr       */
+/*   Updated: 2026/12/06 19:31:50 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -38,7 +38,7 @@ int	main(int argc, char **argv)
 	return (0);
 }
 
-int	parse_args(argc, argv, &o, &vals)
+int	parse_args(int ac, char **av, t_opts *o, int **vals)
 {
 	
 
