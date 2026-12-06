@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by login1, login2.*
+*This project has been created as part of the 42 curriculum by amalicer, lubatist.*
 
 # push_swap
 
@@ -18,8 +18,8 @@ runtime, plus a benchmark mode. The bonus `checker` validates an operation list.
 
 ### Contributions
 
-- **login1**: stacks, operations, parsing, `--simple`, `--complex`, bench mode, Makefile.
-- **login2**: chunk sort, quick/insertion strategies, adaptive dispatcher, checker, tests.
+- **amalicer**: stacks, operations, parsing, `--simple`, `--complex`, bench mode, Makefile.
+- **lubatist**: chunk sort, quick/insertion strategies, adaptive dispatcher, checker, tests.
 
 (Replace the logins above and in the 42 headers before submitting.)
 
