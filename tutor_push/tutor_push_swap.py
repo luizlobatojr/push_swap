@@ -5,6 +5,13 @@ Coloque este arquivo na raiz do seu projeto e rode:  python3 tutor_push_swap.py
 Requer Python 3.8+, cc e (recomendado) valgrind. Não usa bibliotecas externas.
 O tutor nunca altera os seus arquivos .c/.h/Makefile; só grava o progresso
 em .tutor_progress.json.
+
+Atualizado para o enunciado v1.2 (4 estratégias, disorder, --bench, README):
+  * Fase 13 (ex89-ex97): seletores, métrica de disorder, --bench, regimes do
+    adaptativo, complexidade medida, metas 2000/12000, norminette e README.
+  * Metas mínimas agora seguem o enunciado (100 < 2000, 500 < 12000).
+  * --bonus testa o checker (make bonus) sem depender do progresso.
+  * Progresso gravado de forma atômica; ex01-ex88 mantêm a numeração.
 """
 
 import argparse
@@ -336,6 +343,10 @@ class Context:
         files = sorted((self.root / "src").rglob("*.c"))
         files += sorted((self.root / "libft").glob("*.c"))
         main = self.root / "src" / "main.c"
+        # Arquivos do bônus (sufixo _bonus ou pasta bonus) ficam de fora da
+        # parte obrigatória, como pede o enunciado.
+        files = [f for f in files if not f.stem.endswith("_bonus")
+                 and "bonus" not in f.relative_to(self.root).parts[:-1]]
         return [f for f in files if with_main or f != main]
 
     def includes(self):
@@ -502,9 +513,10 @@ class Context:
                        "stderr = %r | stdout = %r" % (res.err[:100], res.out[:100]))
         return res
 
-    def expect_sorts(self, exes, values, limit=None, args=None, vg=False):
+    def expect_sorts(self, exes, values, limit=None, args=None, vg=False,
+                     timeout=20):
         args = [str(v) for v in values] if args is None else args
-        res = self.run_program(exes, args, "Ordenação", vg=vg)
+        res = self.run_program(exes, args, "Ordenação", vg=vg, timeout=timeout)
         entrada = short(" ".join(args), 900)
         if res.err:
             raise Fail("Ordenação", entrada, "stderr vazio", res.err[:300])
@@ -1840,20 +1852,21 @@ def t75(c):
 
 @ex(76, P9, "Escolha algorítmica", """
 Escolha a estratégia final (Radix ou inserção/Turk) para sort_stack.
-Mínimo para passar: 100 números <= 1084 e 500 <= 6784 instruções (pior caso).
-O tutor mostra a faixa de pontuação clássica; confirme as faixas no seu
-enunciado. Turk bem feito costuma ficar abaixo de 700 / 5500.
+Metas do enunciado v1.2 (pior caso): 100 números < 2000 e 500 < 12000
+(mínimo); < 1500 / < 8000 (bom); < 700 / < 5500 (excelente).
+O tutor mostra a faixa atingida. A Fase 13 reaproveita essa escolha como
+base do modo adaptativo.
 """, "Meça antes de decidir: o ex71 ajuda.",
     "Com inserção, calcule o custo de cada candidato e mova o mais barato.")
 def t76(c):
     exe = c.push_swap()
-    w100 = bench(c, exe, 100, 15, 1084)
-    w500 = bench(c, exe, 500, 5, 6784)
+    w100 = bench(c, exe, 100, 15, 1999)
+    w500 = bench(c, exe, 500, 5, 11999)
     if not c.quick:
-        for n, worst, tiers in ((100, w100, (700, 900, 1100, 1300, 1500)),
-                                (500, w500, (5500, 7000, 8500, 10000, 11500))):
-            points = sum(1 for t in tiers if worst < t)
-            print("    faixa clássica para n=%d: %d/5" % (n, points))
+        for n, worst in ((100, w100), (500, w500)):
+            label = "excelente" if worst < (700 if n == 100 else 5500) else \
+                "bom" if worst < (1500 if n == 100 else 8000) else "mínimo"
+            print("    faixa do enunciado para n=%d: %s" % (n, label))
 
 
 # ===== FASE 10 - Integração ===============================================
@@ -1945,7 +1958,8 @@ def project_copy(c):
     c.need("Makefile")
     dst = c.build / ("proj%d" % random.randrange(10 ** 9))
     shutil.copytree(c.root, dst, ignore=shutil.ignore_patterns(
-        ".git", "*.o", "*.a", "push_swap", "tutor_push_swap.py", PROGRESS))
+        ".git", "*.o", "*.a", "push_swap", "checker", "tutor_push_swap.py",
+        PROGRESS))
     return dst
 
 
@@ -2101,7 +2115,7 @@ def t87(c):
         c.expect_sorts(exe, list(p), 2)
     for i in range(20):
         c.expect_sorts(exe, rand_values(5, i), 12)
-    for n, limit, runs in ((100, 1084, 20), (500, 6784, 5)):
+    for n, limit, runs in ((100, 1999, 20), (500, 11999, 5)):
         for _ in range(2 if c.quick else runs):
             c.expect_sorts(exe, random.sample(range(-10 ** 6, 10 ** 6), n), limit)
     c.expect_sorts(exe, [INT_MAX, -5, INT_MIN, 3], 12, vg=True)
@@ -2142,6 +2156,533 @@ def t88(c):
     made_binary(c)
 
 
+# ===== FASE 13 - Enunciado v1.2 (estratégias, disorder, --bench) ==========
+P13 = "Fase 13 - Estratégias e --bench (v1.2)"
+SELECTORS = ("--simple", "--medium", "--complex", "--adaptive")
+C_N2, C_N32, C_NLOGN = "o(n^2)", "o(n√n)", "o(nlogn)"
+CLASS_LABEL = {C_N2: "O(n²)", C_N32: "O(n√n)", C_NLOGN: "O(n log n)"}
+BENCH_KEYS = list(OPS)
+
+
+def norm_class(text):
+    """Normaliza 'O(n²)', 'O(n^2)', 'O(n * sqrt(n))', 'O(n^1.5)'... """
+    t = text.lower().replace(" ", "").replace("*", "").replace("·", "")
+    t = t.replace("×", "").replace("²", "^2").replace("^{2}", "^2")
+    for alt in ("n^(3/2)", "n^{3/2}", "n^1.5", "n^{1.5}", "n^(1.5)"):
+        t = t.replace(alt, "n√n")
+    for alt in ("sqrt(n)", "sqrtn", "n^(1/2)", "n^{1/2}", "n^0.5"):
+        t = t.replace(alt, "√n")
+    return t.replace("log(n)", "logn").replace("lgn", "logn")
+
+
+class ClassSet:
+    """Conjunto 'virtual': aceita qualquer grafia da mesma classe."""
+    def __init__(self, target):
+        self.target = target
+
+    def __contains__(self, text):
+        return norm_class(text) == self.target
+
+
+def inversions(values):
+    return sum(1 for i in range(len(values)) for j in range(i + 1, len(values))
+               if values[i] > values[j])
+
+
+def pairs_of(n):
+    return n * (n - 1) // 2
+
+
+def disorder_pct(values):
+    pairs = pairs_of(len(values))
+    return 100.0 * inversions(values) / pairs if pairs else 0.0
+
+
+def regime(inv, pairs):
+    """Regime do enunciado, só com inteiros (sem erro de ponto flutuante)."""
+    if 5 * inv < pairs:
+        return C_N2
+    return C_N32 if 2 * inv < pairs else C_NLOGN
+
+
+def perm_with_inversions(n, k, seed=0):
+    """Permutação de 0..n-1 com exatamente k inversões."""
+    rng = random.Random(seed)
+    perm = list(range(n))
+    for _ in range(k):
+        i = rng.choice([x for x in range(n - 1) if perm[x] < perm[x + 1]])
+        perm[i], perm[i + 1] = perm[i + 1], perm[i]
+    base = sorted(rand_values(n, seed + 1))
+    return [base[x] for x in perm]
+
+
+def tier(n, ops):
+    limits = {100: (700, 1500, 2000), 500: (5500, 8000, 12000)}[n]
+    for label, lim in zip(("excelente", "bom", "mínimo"), limits):
+        if ops < lim:
+            return label
+    return "REPROVADO"
+
+
+def parse_bench(err, name, entrada):
+    """Valida o formato do --bench no stderr e devolve os campos."""
+    lines = err.splitlines()
+    if not lines or any(not ln.startswith("[bench]") for ln in lines):
+        raise Fail(name, entrada, "stderr somente com linhas '[bench] ...'",
+                   short(err, 400) or "(vazio)",
+                   "O --bench imprime no stderr, depois de ordenar.")
+    info = {"counts": {}}
+    for line in lines:
+        body = line[len("[bench]"):].strip()
+        found = re.fullmatch(r"disorder:\s*(\d+\.\d{2})%", body)
+        if found:
+            info["disorder"] = float(found.group(1))
+            continue
+        found = re.fullmatch(r"strategy:\s*(.+?)\s*/\s*(O\(.+\))", body)
+        if found:
+            info["name"], info["cls_raw"] = found.group(1), found.group(2)
+            info["cls"] = norm_class(found.group(2))
+            continue
+        found = re.fullmatch(r"total_ops:\s*(\d+)", body)
+        if found:
+            info["total"] = int(found.group(1))
+            continue
+        if re.fullmatch(r"(\w+:\s*\d+\s*)+", body):
+            for key, val in re.findall(r"(\w+):\s*(\d+)", body):
+                info["counts"][key] = int(val)
+            continue
+        raise Fail(name, entrada, "formato '[bench] chave: valor'", repr(line),
+                   "Modelo: '[bench] disorder: 40.00%' (duas casas decimais).")
+    for key in ("disorder", "name", "total"):
+        if key not in info:
+            raise Fail(name, entrada, "linha '%s' no --bench" % key,
+                       short(err, 400), "Veja o exemplo do enunciado (VI.5.1).")
+    absent = [k for k in BENCH_KEYS if k not in info["counts"]]
+    if absent:
+        raise Fail(name, entrada, "contagem das 11 instruções",
+                   "faltam: " + ", ".join(absent))
+    return info
+
+
+def run_bench(c, exe, flags, values, args=None, limit=None, name="Benchmark"):
+    """Roda com --bench, confere a ordenação e a coerência das contagens."""
+    argv = list(flags) + ([str(v) for v in values] if args is None else list(args))
+    res = c.run_program(exe, argv, name, timeout=60)
+    entrada = short(" ".join(argv), 700)
+    total = simulate(values, res.out, name, entrada, limit)
+    info = parse_bench(res.err, name, entrada)
+    real = {}
+    for op in res.out.split("\n")[:-1]:
+        real[op] = real.get(op, 0) + 1
+    if info["total"] != total:
+        raise Fail(name, entrada, "total_ops = %d (linhas do stdout)" % total,
+                   "total_ops = %d" % info["total"])
+    for op in OPS:
+        if info["counts"][op] != real.get(op, 0):
+            raise Fail(name, entrada, "%s = %d no stdout" % (op, real.get(op, 0)),
+                       "%s = %d no --bench" % (op, info["counts"][op]),
+                       "Conte cada instrução quando ela é emitida (rr conta 1).")
+    return total, info
+
+
+@ex(89, P13, "Métrica de disorder", """
+O enunciado v1.2 exige medir o disorder ANTES de qualquer movimento:
+    disorder = pares (i < j) com a[i] > a[j]  /  total de pares   (0 a 1)
+Programa: o próprio push_swap, agora com a opção --bench (stderr), que mostra
+em porcentagem com duas casas decimais, por exemplo:
+    $> ./push_swap --bench 4 67 3 87 23 > /dev/null
+    [bench] disorder: 40.00%
+Casos: ordenada = 0.00%, invertida = 100.00%, 1 elemento = 0.00% (cuidado
+com a divisão por zero: não existe nenhum par), negativos e INT_MIN/INT_MAX.
+""", "4 > 3, 67 > 3, 67 > 23, 87 > 23: são 4 pares errados de 10.",
+    "Com n elementos há n*(n-1)/2 pares; com n = 1 esse total é 0.",
+    "Compare com '>' e não com subtração: INT_MAX - INT_MIN estoura int.")
+def t89(c):
+    exe = c.push_swap()
+    cases = [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], list(range(10, 0, -1)),
+             [4, 67, 3, 87, 23], [7], [2, 1], [INT_MAX, INT_MIN, 0],
+             [-5, 3, -9, 8, 0, -1]]
+    cases += [rand_values(n, 89 + n) for n in (10, 50, 100)]
+    for values in cases:
+        total, info = run_bench(c, exe, ["--bench"], values, name="Disorder")
+        want = disorder_pct(values)
+        if abs(info["disorder"] - want) > 0.0051:
+            raise Fail("Disorder", short(" ".join(map(str, values)), 300),
+                       "%.2f%%" % want, "%.2f%%" % info["disorder"],
+                       "Meça sobre a stack inicial, antes de executar operações.")
+
+
+@ex(90, P13, "Seletores de estratégia", """
+O push_swap aceita um seletor opcional antes dos números:
+    --simple  --medium  --complex  --adaptive (padrão se nenhum for dado)
+Todos devem funcionar para QUALQUER entrada: 1, 2, 3 ou 100 números, já
+ordenada, invertida ou aleatória, e também com argumentos entre aspas.
+Erros continuam sendo "Error\\n" no stderr (inclusive com seletor) e um
+seletor sem números não imprime nada.
+""", "Trate as flags antes de montar a stack; elas não são números.",
+    "'--1' NÃO é uma flag: continua sendo um argumento inválido.",
+    "Uma estratégia pensada para 100 números também precisa aguentar n = 1.")
+def t90(c):
+    exe = c.push_swap()
+    sizes = (1, 2, 3, 4, 5, 7, 20) if c.quick else (1, 2, 3, 4, 5, 7, 20, 100)
+    for flag in SELECTORS + (None,):
+        pre = [flag] if flag else []
+        for n in sizes:
+            for shape, values in (("aleatória", rand_values(n, 90 + n)),
+                                  ("invertida", list(range(n, 0, -1))),
+                                  ("ordenada", list(range(n)))):
+                args = pre + [str(v) for v in values]
+                c.expect_sorts(exe, values, None, args=args, vg=(n <= 5))
+        values = rand_values(6, 90)
+        c.expect_sorts(exe, values, None, args=pre + [" ".join(map(str, values))])
+        if pre:
+            c.expect_valid(exe, pre, silent=True)
+        for bad in (["0", "one", "2", "3"], ["3", "2", "3"], ["1", ""],
+                    ["2147483648"], ["--1"]):
+            c.expect_error(exe, pre + bad, vg=True)
+
+
+@ex(91, P13, "Modo --bench", """
+Com --bench, DEPOIS de ordenar, o stderr recebe (e só então):
+    [bench] disorder: 49.93%
+    [bench] strategy: Adaptive / O(n√n)
+    [bench] total_ops: 7997
+    [bench] sa: 0 sb: 0 ss: 0 pa: 500 pb: 500
+    [bench] ra: 4840 rb: 1098 rr: 0 rra: 0 rrb: 1059 rrr: 0
+O stdout continua só com as instruções (dá para encadear no checker). Sem
+--bench o stderr fica vazio. --bench vale antes ou depois do seletor. Em caso
+de erro, só "Error\\n" aparece (sem relatório). Entrada já ordenada também
+mostra o relatório (0 operações).
+""", "Guarde os contadores numa struct e passe um ponteiro (sem globais).",
+    "total_ops é a soma das 11 contagens; rr conta como UMA instrução.",
+    "Escreva o relatório com seu ft_printf em fd 2, nunca no fd 1.")
+def t91(c):
+    exe = c.push_swap()
+    combos = [["--bench"], ["--bench", "--simple"], ["--simple", "--bench"],
+              ["--bench", "--adaptive"], ["--complex", "--bench"],
+              ["--medium", "--bench"]]
+    values = rand_values(20, 91)
+    for flags in combos:
+        run_bench(c, exe, flags, values, name="--bench " + " ".join(flags))
+    run_bench(c, exe, ["--bench"], [4, 67, 3, 87, 23], name="Exemplo do enunciado")
+    total, info = run_bench(c, exe, ["--bench"], [1, 2, 3, 4], name="Já ordenada")
+    if total != 0:
+        raise Fail("Já ordenada", "--bench 1 2 3 4", "0 operações", str(total))
+    c.expect_sorts(exe, values, 1999)
+    for args in (["--bench", "1", "1"], ["--bench", "a"], ["--bench", "2", "x", "1"]):
+        c.expect_error(exe, args, vg=True)
+
+
+@ex(92, P13, "Nome e classe de cada estratégia", """
+O --bench informa "Nome / Complexidade". Forçando cada seletor, o relatório
+deve citar a estratégia e a classe teórica (em número de instruções):
+    --simple   -> Simple   / O(n²)        (n^2 também vale)
+    --medium   -> Medium   / O(n√n)       (n^1.5 ou n*sqrt(n) também valem)
+    --complex  -> Complex  / O(n log n)
+    --adaptive -> Adaptive / (classe do regime escolhido, ver ex93)
+Sem seletor o nome tem de ser Adaptive.
+""", "O nome pode vir de uma tabela de strings indexada pela estratégia.",
+    "Qual das três classes você implementou de fato em cada função?")
+def t92(c):
+    exe = c.push_swap()
+    expected = {"--simple": ("simple", C_N2), "--medium": ("medium", C_N32),
+                "--complex": ("complex", C_NLOGN)}
+    values = rand_values(30, 92)
+    for flag, (word, cls) in expected.items():
+        total, info = run_bench(c, exe, ["--bench", flag], values, name=flag)
+        if word not in info["name"].lower() or info["cls"] != cls:
+            raise Fail("Estratégia " + flag, flag + " --bench",
+                       "%s / %s" % (word.capitalize(), CLASS_LABEL[cls]),
+                       "%s / %s" % (info["name"], info["cls_raw"]))
+    for flags in ([], ["--adaptive"]):
+        total, info = run_bench(c, exe, ["--bench"] + flags, values, name="Adaptive")
+        if not info["name"].lower().startswith("adaptive"):
+            raise Fail("Estratégia padrão", " ".join(flags) or "(sem seletor)",
+                       "Adaptive / ...", "%s / %s" % (info["name"], info["cls_raw"]),
+                       "Sem seletor, o padrão é --adaptive.")
+
+
+@ex(93, P13, "Adaptativo: regimes e limiares", """
+A estratégia adaptativa escolhe o método pelo disorder medido:
+    disorder < 0.2        -> método O(n²)
+    0.2 <= disorder < 0.5 -> método O(n√n)
+    disorder >= 0.5       -> método O(n log n)
+O --bench mostra a classe do regime escolhido ("Adaptive / O(...)"). O tutor
+fabrica entradas com número exato de inversões, inclusive nas fronteiras
+(0.2 exato é MÉDIO, 0.5 exato é ALTO), com o seletor padrão e com --adaptive.
+No README você precisa justificar os limiares e as técnicas (ex97).
+""", "Compare inteiros (5*erros < pares) se o ponto flutuante te der trabalho.",
+    "Os limites são: abaixo de 0.2, de 0.2 até antes de 0.5, e de 0.5 em diante.",
+    "O regime é decidido uma vez, antes do primeiro movimento.")
+def t93(c):
+    exe = c.push_swap()
+    cases = [(5, 0), (5, 1), (5, 2), (5, 3), (5, 4), (5, 5), (5, 10),
+             (21, 41), (21, 42), (21, 104), (21, 105), (100, 400), (100, 989),
+             (100, 990), (100, 1500), (100, 2474), (100, 2475), (100, 3500)]
+    if c.quick:
+        cases = cases[::3]
+    for i, (n, k) in enumerate(cases):
+        values = perm_with_inversions(n, k, seed=93 + i)
+        flags = ["--bench"] + (["--adaptive"] if i % 2 else [])
+        total, info = run_bench(c, exe, flags, values, name="Adaptativo")
+        want = regime(k, pairs_of(n))
+        if not info["name"].lower().startswith("adaptive") or info["cls"] != want:
+            raise Fail("Regime adaptativo", "n=%d, %d inversões (disorder %.4f)"
+                       % (n, k, k / pairs_of(n)), "Adaptive / " + CLASS_LABEL[want],
+                       "%s / %s" % (info["name"], info["cls_raw"]),
+                       "Fronteiras: 0.2 é médio (>=) e 0.5 é alto (>=).")
+
+
+@ex(94, P13, "Complexidade medida em instruções", """
+A classe de cada estratégia vale para o número de INSTRUÇÕES geradas. O tutor
+mede a média com n = 100 e n = 400 e olha o crescimento (razão = ops400/ops100):
+    O(n log n) -> ideal ~5.2 (limite aceito 7.5)
+    O(n√n)     -> ideal ~8.0 (limite aceito 11)
+    O(n²)      -> ideal ~16  (limite aceito 22)
+É um limite superior: um método mais rápido do que a classe prometida passa.
+Se estourar, a estratégia não pertence à classe que você declarou.
+""", "Uma razão perto de 16 em --complex sugere um laço quadrático escondido.",
+    "Procure rotações repetidas para achar o mesmo elemento várias vezes.")
+def t94(c):
+    exe = c.push_swap()
+    bounds = (("--simple", 22, 16.0, "O(n²)"), ("--medium", 11, 8.0, "O(n√n)"),
+              ("--complex", 7.5, 5.2, "O(n log n)"))
+    runs = 1 if c.quick else 3
+    for flag, limit, ideal, label in bounds:
+        avg = {}
+        for n in (100, 400):
+            counts = [c.expect_sorts(
+                exe, v, None, args=[flag] + [str(x) for x in v], timeout=90)
+                for v in (rand_values(n, 94 + n + i) for i in range(runs))]
+            avg[n] = sum(counts) / len(counts)
+        ratio = avg[400] / avg[100]
+        if not c.quick:
+            print("    %-10s n=100: %8.0f | n=400: %8.0f | razão %5.2f (%s ~%.1f)"
+                  % (flag, avg[100], avg[400], ratio, label, ideal))
+        if ratio > limit:
+            raise Fail("Complexidade de " + flag, "n=100 -> n=400",
+                       "razão <= %.1f (%s)" % (limit, label),
+                       "razão %.2f (%.0f -> %.0f instruções)"
+                       % (ratio, avg[100], avg[400]),
+                       "O crescimento é maior que o da classe declarada.")
+
+
+@ex(95, P13, "Benchmarks do enunciado v1.2", """
+Metas do enunciado (pior caso do tutor, seletor padrão, números aleatórios):
+    100 números:  < 2000 (mínimo)  < 1500 (bom)  < 700 (excelente)
+    500 números:  < 12000 (mínimo) < 8000 (bom)  < 5500 (excelente)
+Além disso, cada seletor forçado precisa ORDENAR 100 e 500 números (sem meta
+de operações, mas sem travar: máximo 60 s). O tutor mostra a faixa atingida.
+""", "Meça cada estratégia separada com --bench antes de ajustar limiares.",
+    "Se --complex passa e --adaptive não, o problema está na escolha do regime.")
+def t95(c):
+    exe = c.push_swap()
+    runs = {100: 2 if c.quick else 10, 500: 1 if c.quick else 4}
+    minimum = {100: 2000, 500: 12000}
+    for n in (100, 500):
+        worst = 0
+        for i in range(runs[n]):
+            values = rand_values(n, 95000 + n + i)
+            ops = c.expect_sorts(exe, values, minimum[n] - 1, timeout=60)
+            worst = max(worst, ops)
+        if not c.quick:
+            print("    padrão n=%-3d pior %6d -> faixa: %s" % (n, worst, tier(n, worst)))
+    for flag in SELECTORS:
+        for n in (100,) if c.quick else (100, 500):
+            values = rand_values(n, 9500 + n)
+            ops = c.expect_sorts(exe, values, None, timeout=60,
+                                 args=[flag] + [str(v) for v in values])
+            if not c.quick:
+                print("    %-10s n=%-3d %6d instruções (%s)"
+                      % (flag, n, ops, tier(n, ops)))
+
+
+@ex(96, P13, "Norma (norminette)", """
+O projeto inteiro (inclusive bônus) deve seguir a Norma: um único erro dá 0.
+O tutor roda `norminette` em src/, includes/ e libft/ (se existirem). Sem a
+norminette instalada, o tutor só avisa: rode-a no computador da escola antes
+de entregar.
+""", "Rode `norminette src includes` e corrija de cima para baixo.",
+    "Funções com mais de 25 linhas ou mais de 5 por arquivo são os erros comuns.")
+def t96(c):
+    tool = shutil.which("norminette")
+    if not tool:
+        if not c.quick:
+            print(yellow("    norminette não encontrada: etapa apenas informativa. "
+                         "Rode-a antes de entregar."))
+        return
+    targets = [d for d in ("src", "includes", "libft") if (c.root / d).is_dir()]
+    res = execute([tool, *targets], timeout=180, cwd=str(c.root))
+    bad = [ln for ln in (res.out + res.err).splitlines()
+           if ln.strip() and not ln.rstrip().endswith(": OK!")]
+    if res.timeout or bad:
+        raise Fail("Norma", " ".join(targets), "todos os arquivos 'OK!'",
+                   "\n".join(bad[:25]) or "timeout",
+                   "Cada linha 'Error:' indica regra e posição.")
+
+
+def readme_problems(root):
+    path = root / "README.md"
+    if not path.is_file():
+        return ["README.md ausente na raiz do repositório"]
+    text = path.read_text(errors="replace")
+    lines = text.splitlines()
+    first = lines[0].strip() if lines else ""
+    found = re.fullmatch(r"([*_])This project has been created as part of the 42 "
+                         r"curriculum by (.+?)\.?\1\.?", first)
+    problems, logins = [], []
+    if not found:
+        problems.append("1ª linha: em itálico, 'This project has been created as "
+                        "part of the 42 curriculum by <login1>, <login2>.'")
+    else:
+        logins = [x.strip() for x in found.group(2).split(",")]
+        if len(logins) != 2 or not all(re.fullmatch(r"[a-z0-9][a-z0-9_-]*", x)
+                                       for x in logins):
+            problems.append("a 1ª linha deve listar exatamente 2 logins reais "
+                            "(projeto em dupla), sem <placeholders>")
+    heads = " ".join(re.findall(r"^#{1,6}\s*(.+)$", text, re.M)).lower()
+    for names in (("description", "descrição", "descricao"),
+                  ("instructions", "instruções", "instrucoes"),
+                  ("resources", "recursos")):
+        if not any(n in heads for n in names):
+            problems.append("seção '%s' ausente (título com #)" % names[0].capitalize())
+    if not re.search(r"\bAI\b|\bIA\b|chatgpt|copilot|claude|gemini|"
+                     r"inteligência artificial", text, re.I):
+        problems.append("Resources: descrever o uso de IA (tarefas e partes)")
+    body = "\n".join(lines[1:]).lower()
+    for login in logins:
+        if login.lower() not in body:
+            problems.append("contribuição de '%s' não documentada" % login)
+    if not re.search(r"contribut|contribui", body):
+        problems.append("documentar o que cada integrante fez (contribuições)")
+    for word in ("simple", "medium", "complex", "adaptive"):
+        if word not in body:
+            problems.append("explicar a estratégia '%s'" % word)
+    if not re.search(r"disorder|desordem", body):
+        problems.append("explicar a métrica de disorder")
+    if not (re.search(r"0[.,]2", body) and re.search(r"0[.,]5", body)):
+        problems.append("justificar os limiares 0.2 e 0.5 do adaptativo")
+    if len(re.findall(r"o\(", body)) < 3:
+        problems.append("argumento de complexidade (limites superiores O(...))")
+    if not re.search(r"space|espaço|espaco|memory|memória|memoria", body):
+        problems.append("complexidade de espaço (memória) no modelo push_swap")
+    if len(text.split()) < 250:
+        problems.append("README curto demais (%d palavras; mínimo 250)"
+                        % len(text.split()))
+    return problems
+
+
+@ex(97, P13, "README v1.2 e defesa", """
+Parte 1 - README.md na raiz, conforme o enunciado v1.2 (capítulo VII e VI.3.3):
+  * 1ª linha em itálico: This project has been created as part of the 42
+    curriculum by <login1>, <login2>.   (exatamente 2 integrantes)
+  * seções Description, Instructions e Resources (com o uso de IA descrito);
+  * contribuição de cada integrante; explicação de Simple, Medium, Complex e
+    Adaptive; justificativa dos limiares 0.2 e 0.5; complexidade de tempo e
+    de espaço (limites superiores) no modelo push_swap.
+Parte 2 - respostas/ex97.txt (chave=valor):
+  pares_100=         (total de pares comparados para n = 100)
+  pares_1=           (total de pares para n = 1)
+  disorder_invertida=   (% de disorder de 5 4 3 2 1)
+  classe_030=        (classe do método adaptativo com disorder 0.30)
+""", "Releia as seções VII e VI.3.3 do enunciado.",
+    "Escreva como se um colega que nunca viu o projeto fosse ler.")
+def t97(c):
+    quiz(c, "respostas/ex97.txt", [
+        ("pares_100", "pares para n = 100", {"4950"}),
+        ("pares_1", "pares para n = 1", {"0"}),
+        ("disorder_invertida", "% de disorder de 5 4 3 2 1",
+         {"100", "100%", "100.00", "100.00%"}),
+        ("classe_030", "classe do adaptativo com disorder 0.30",
+         ClassSet(C_N32))])
+    problems = readme_problems(c.root)
+    if problems:
+        raise Fail("README.md (enunciado v1.2)", "README.md",
+                   "todos os itens obrigatórios",
+                   "\n".join("- " + p for p in problems))
+
+
+# ===== BÔNUS - checker (rode com: --bonus) ================================
+def naive_ops(values):
+    """Sequência correta (seleção) para gerar casos do checker."""
+    a, b, ops = list(values), [], []
+    while a:
+        pos = a.index(min(a))
+        if pos <= len(a) // 2:
+            ops += ["ra"] * pos
+            a = a[pos:] + a[:pos]
+        else:
+            ops += ["rra"] * (len(a) - pos)
+            a = a[pos:] + a[:pos]
+        ops.append("pb")
+        b.insert(0, a.pop(0))
+    return ops + ["pa"] * len(b)
+
+
+def bonus_test(c):
+    dst = project_copy(c)
+    make(dst)
+    make(dst, "bonus")
+    if not any(p.is_file() for p in dst.rglob("*_bonus.c")):
+        raise Fail("Arquivos bônus", "*_bonus.c", "arquivos *_bonus.{c,h}",
+                   "nenhum encontrado", "O enunciado exige o sufixo _bonus.")
+    exe = [dst / "checker"]
+    if not exe[0].is_file():
+        raise Fail("make bonus", "make bonus", "arquivo ./checker",
+                   "não foi gerado")
+
+    def feed(args, ops, want_out, want_err="", vg=False):
+        res = c.run_program(exe, args, "checker", stdin="".join(
+            o + "\n" for o in ops), vg=vg)
+        if res.out != want_out or res.err != want_err:
+            raise Fail("checker", "args=%s ops=%s" % (short(args, 120), short(ops, 120)),
+                       "stdout %r | stderr %r" % (want_out, want_err),
+                       "stdout %r | stderr %r" % (res.out[:60], res.err[:60]))
+    feed([], [], "")
+    feed(["3", "2", "1", "0"], ["rra", "pb", "sa", "rra", "pa"], "OK\n", vg=True)
+    feed(["3", "2", "1", "0"], ["sa", "rra", "pb"], "KO\n", vg=True)
+    feed(["1", "2", "3"], [], "OK\n", vg=True)
+    feed(["3", "1", "2"], [], "KO\n")
+    for args in (["3", "2", "one", "0"], ["", "1"], ["1", "1"],
+                 ["2147483648", "1"], ["1", "-"]):
+        feed(args, [], "", "Error\n", vg=True)
+    for bad in (["sx"], ["SA"], [" sa"], ["sa", "", "ra"], ["rrrr"], ["sa sa"]):
+        feed(["2", "1"], bad, "", "Error\n")
+    for n in (3, 5, 100, 500):
+        values = rand_values(n, 7000 + n)
+        ops = naive_ops(values)
+        a, b = list(values), []
+        for op in ops:
+            apply_op(op, a, b)
+        assert a == sorted(values) and not b
+        args = [str(v) for v in values]
+        feed(args, ops, "OK\n")
+        feed(args, ops[:-1], "KO\n")
+    ps = c.run_program([dst / "push_swap"], [str(v) for v in rand_values(100, 5)],
+                       "push_swap")
+    feed([str(v) for v in rand_values(100, 5)], ps.out.split(), "OK\n")
+
+
+def run_bonus(root):
+    ctx = Context(root)
+    try:
+        print("\nTestando o bônus (checker)...")
+        try:
+            bonus_test(ctx)
+        except Fail as failure:
+            failure.show()
+            return 1
+        except Exception as error:
+            print(red("\nErro ao executar os testes: %r" % error))
+            return 1
+    finally:
+        ctx.close()
+    print(green("\n[OK] checker aprovado."))
+    print("Lembrete: o bônus só é avaliado se TODA a parte obrigatória estiver "
+          "perfeita (todos os benchmarks).")
+    return 0
+
+
 EXERCISES.sort(key=lambda e: e.num)
 
 
@@ -2160,7 +2701,9 @@ def load_progress(root):
 
 
 def save_progress(root, done):
-    (root / PROGRESS).write_text(json.dumps({"concluidos": done}) + "\n")
+    tmp = root / (PROGRESS + ".tmp")
+    tmp.write_text(json.dumps({"concluidos": done}) + "\n")
+    os.replace(tmp, root / PROGRESS)
 
 
 def show_exercise(e):
@@ -2265,6 +2808,8 @@ def main():
     parser.add_argument("--hint", action="store_true",
                         help="mostra as dicas do exercício atual")
     parser.add_argument("--reset", action="store_true", help="volta ao ex01")
+    parser.add_argument("--bonus", action="store_true",
+                        help="testa o checker (make bonus), sem usar o progresso")
     parser.add_argument("--sem-regressao", action="store_true",
                         help="não retesta os anteriores (só para depurar)")
     args = parser.parse_args()
@@ -2275,6 +2820,8 @@ def main():
     if not shutil.which(CC):
         print(red("Compilador '%s' não encontrado." % CC))
         return 2
+    if args.bonus:
+        return run_bonus(root)
     if args.reset:
         save_progress(root, 0)
         print("Progresso zerado (seus arquivos não foram tocados).")
