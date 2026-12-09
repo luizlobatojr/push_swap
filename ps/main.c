@@ -1,48 +1,32 @@
 /* ************************************************************************** */
 /*                                                                            */
 /*                                                        :::      ::::::::   */
-/*   ex02.c                                             :+:      :+:    :+:   */
+/*   main.c                                             :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
 /*   By: lubatist <lubatist@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/12/07 10:27:38 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/07 11:14:47 by lubatist         ###   ########.fr       */
+/*   Created: 2026/12/09 12:25:31 by lubatist          #+#    #+#             */
+/*   Updated: 2026/12/09 12:42:46 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-/*Arquivo : drills/ex02.c
-Saída   : cada argumento (sem argv[0]) em uma linha, na ordem recebida.
-          Sem argumentos: nenhuma saída*/
-
-#include <unistd.h>
 #include <stdio.h>
 
-void	ft_putstr(char *str);
+typedef struct s_stack
+{
+	int	a;
+	int	b;
+}	t_stack
 
 int	main(int argc, char **argv)
 {
 	int	i;
 
-	i = 1;
-	while (i < argc)
+	i = 0;
+	while ()
 	{
-		printf("%s\n", argv[i]);
-		i++;
+
 	}
-	// printf("Recebidos: %d\n", argc - 1);
+	printf("argv=%d | argv=%s", argc, argv[0]);
 	return (0);
 }
-
-void	ft_putstr(char *str)
-{
-	int	i;
-
-	i = 0;
-	while (str[i] != '\0')
-	{
-		write(1, &str[i], 1);
-		i++;
-	}
-	write(1, "\n", 1);
-}
-

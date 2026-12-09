@@ -1,56 +1,97 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   push_swap.h                                        :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/09 11:05:57 by lubatist          #+#    #+#             */
+/*   Updated: 2026/12/09 12:08:40 by lubatist         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #ifndef PUSH_SWAP_H
 # define PUSH_SWAP_H
 
-#include <unistd.h> 
+# include <limits.h>
+# include <stddef.h>
+# include <stdlib.h>
+# include <unistd.h>
 
 typedef enum e_op
 {
-	OP_SA,
-	OP_SB,
-	OP_SS,
-	OP_PA,
-	OP_PB,
-	OP_RA,
-	OP_RB,
-	OP_RR,
-	OP_RRA,
-	OP_RRB,
-	OP_RRR,
-	OP_COUNT
+	OP_NONE,
+	SA,
+	SB,
+	SS,
+	PA,
+	PB,
+	RA,
+	RB,
+	RR,
+	RRA,
+	RRB,
+	RRR
+	
 }	t_op;
 
-typedef enum e_strat
+typedef enum e_mode
 {
-	STRAT_ADAPTIVE,
-	STRAT_SIMPLE,
-	STRAT_MEDIUM,
-	STRAT_COMPLEX
-}	t_strat;
-
-typedef struct s_opts
-{
-	t_strat	strat;
-	int		bench;
-}	t_opts;
+	MODE_ADAPTATIVE,
+	MODE_SIMPLE,
+	MODE_MEDIUM,
+	MODE_COMPLEX
+}	t_mode;
 
 typedef struct s_stack
 {
-	int	*d;
+	int	*data;
+	int	cap;
 	int	head;
 	int	size;
-	int	cap;
 }	t_stack;
+
+typedef struct s_ops
+{
+	t_op	*items;
+	int	count;
+	int	cap;
+}	t_ops;
 
 typedef struct s_ctx
 {
 	t_stack	a;
 	t_stack	b;
-	int		count[OP_COUNT];
-	int		total;
-	double	disorder;
-	t_strat	engine;
+	t_ops	ops;
 }	t_ctx;
 
-int			parse_args(int argc, char **argv, t_opts *o, int **vals);
+typedef struct s_opts
+{
+	int		*nums;
+	int		count;
+	t_mode	mode;
+	int		bench;
+}	t_opts;
+
+typedef struct s_res
+{
+	t_ctx		ctx;
+	const char	*strategy_name;
+	const char	*complexity;
+	double		disorder;
+}	t_res;
+
+size_t	ft_strlen(const char *s);
+int		ft_isdigit(int c);
+void	ft_putnbr_fd(int n, int fd);
+int		ft_strcmp(char *s1, char *s2);
+size_t	ft_strlen(const char *s);
+void	ft_putchar_fd(char c, int fd);
+
+int	stack_push(t_stack *s, int val);
+int	stack_at(const t_stack *s, int idx);
+int	stack_init(t_stack *s, int cap_elems);
+void	stack_free(t_stack *s);
+int	stack_pop(t_stack *s, int *out);
 
 # endif
