@@ -1,21 +1,66 @@
-NAME = libff.a
-CC = cc
-CFLAGS = -Wall -Wextra -Werror -I include -I libft
-vpath %.c libft
+#******************************************************************************#
+#                                                                              #
+#                                                         :::      ::::::::    #
+#    Makefile                                           :+:      :+:    :+:    #
+#                                                     +:+ +:+         +:+      #
+#    By: lubatist <lubatist@student.42porto.com>    +#+  +:+       +#+         #
+#                                                 +#+#+#+#+#+   +#+            #
+#    Created: 2026/12/17 14:26:57 by lubatist          #+#    #+#              #
+#    Updated: 2026/12/18 08:02:05 by lubatist         ###   ########.fr        #
+#                                                                              #
+#******************************************************************************#
 
-SRCS = ft_isdigit.c ft_strlen.c ft_putstr_fd.c ft_strcmp.c ft_putnbr_fd.c ft_putchar_fd.c
+NAME = push_swap
+
+CC = cc
+CFLAGS = -Wall -Wextra -Werror
+CPPFLAGS = -Iinclude
+
+SRCS = src/main.c \
+       src/stack/node_new.c \
+       src/stack/stack_add_back.c \
+       src/stack/stack_add_front.c \
+       src/stack/stack_clear.c \
+       src/stack/stack_init.c \
+       src/stack/stack_is_sorted.c \
+       src/indexing/index_stack.c \
+       src/operations/pa.c \
+       src/operations/pb.c \
+       src/operations/push.c \
+       src/operations/ra.c \
+       src/operations/rb.c \
+       src/operations/reverse_rotate.c \
+       src/operations/rotate.c \
+       src/operations/rra.c \
+       src/operations/rrb.c \
+       src/operations/rr.c \
+       src/operations/rrr.c \
+       src/operations/sa.c \
+       src/operations/sb.c \
+       src/operations/ss.c \
+       src/operations/swap_top.c \
+       src/parsing/check_duplicates.c \
+       src/parsing/parse_args.c \
+       src/parsing/parse_number.c \
+       src/parsing/split_args.c \
+       src/algorithms/radix/radix_sort.c \
+       src/algorithms/medium/medium_utils.c \
+       src/algorithms/medium/medium_sort.c \
+       src/algorithms/simple/simple_sort.c
+
 OBJS = $(SRCS:.c=.o)
 
 all: $(NAME)
 
 $(NAME): $(OBJS)
-	ar rcs $(NAME) $(OBJS)
-%.o: %.c
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) $(CFLAGS) $(OBJS) -o $(NAME)
+
 clean:
 	rm -f $(OBJS)
+
 fclean: clean
-	rm -f $(NAME) $(TESTE)
+	rm -f $(NAME)
+
 re: fclean all
 
-.PHONY: all clean fclean re tests
+.PHONY: all clean fclean re

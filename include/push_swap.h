@@ -3,95 +3,66 @@
 /*                                                        :::      ::::::::   */
 /*   push_swap.h                                        :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
+/*   By: lubatist <lubatist@student.42porto.com>    +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
-/*   Created: 2026/12/09 11:05:57 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/09 12:08:40 by lubatist         ###   ########.fr       */
+/*   Created: 2026/12/09 18:36:49 by lubatist          #+#    #+#             */
+/*   Updated: 2026/12/18 08:28:15 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #ifndef PUSH_SWAP_H
 # define PUSH_SWAP_H
 
-# include <limits.h>
-# include <stddef.h>
-# include <stdlib.h>
 # include <unistd.h>
+# include <stdlib.h>
+# include <limits.h>
 
-typedef enum e_op
+typedef struct s_node
 {
-	OP_NONE,
-	SA,
-	SB,
-	SS,
-	PA,
-	PB,
-	RA,
-	RB,
-	RR,
-	RRA,
-	RRB,
-	RRR
-	
-}	t_op;
-
-typedef enum e_mode
-{
-	MODE_ADAPTATIVE,
-	MODE_SIMPLE,
-	MODE_MEDIUM,
-	MODE_COMPLEX
-}	t_mode;
+	int				value;
+	int				index;
+	struct s_node	*prev;
+	struct s_node	*next;
+}	t_node;
 
 typedef struct s_stack
 {
-	int	*data;
-	int	cap;
-	int	head;
-	int	size;
+	t_node	*top;
+	int		size;
 }	t_stack;
 
-typedef struct s_ops
-{
-	t_op	*items;
-	int	count;
-	int	cap;
-}	t_ops;
+void	ft_stack_init(t_stack *stack);
+t_node	*ft_node_new(int value);
+void	ft_stack_add_back(t_stack *stack, t_node *new_node);
+void	ft_stack_add_front(t_stack *stack, t_node *new_node);
+void	ft_stack_clear(t_stack *stack);
+int		ft_swap_top(t_stack *stack);
+void	sa(t_stack *stack);
+void	sb(t_stack *stack);
+void	ss(t_stack *stack_a, t_stack *stack_b);
+void	ft_push(t_stack *src, t_stack *dst);
+void	pa(t_stack *stack_a, t_stack *stack_b);
+void	pb(t_stack *stack_a, t_stack *stack_b);
+void	ft_rotate(t_stack *stack);
+void	ra(t_stack *stack_a);
+void	rb(t_stack *stack_b);
+void	rr(t_stack *stack_a, t_stack *stack_b);
+void	ft_reverse_rotate(t_stack *stack);
+void	rra(t_stack *stack_a);
+void	rrb(t_stack *stack_b);
+void	rrr(t_stack *stack_a, t_stack *stack_b);
+int		ft_parse_number(const char *str, int *result);
+int		ft_check_duplicates(t_stack *stack);
+char	**ft_split_args(const char *str);
+void	ft_free_tokens(char **tokens);
+int		ft_parse_args(int argc, char **argv, t_stack *stack);
+int		ft_stack_is_sorted(t_stack *stack);
+void	ft_index_stack(t_stack *stack);
+void	radix_sort(t_stack *stack_a, t_stack *stack_b);
+void	simple_sort(t_stack *stack_a, t_stack *stack_b);
+void	medium_sort(t_stack *stack_a, t_stack *stack_b);
+int		medium_get_chunk_size(int size);
+void	medium_move_max_to_top(t_stack *stack, int position);
+int		medium_find_max_position(t_stack *stack);
 
-typedef struct s_ctx
-{
-	t_stack	a;
-	t_stack	b;
-	t_ops	ops;
-}	t_ctx;
-
-typedef struct s_opts
-{
-	int		*nums;
-	int		count;
-	t_mode	mode;
-	int		bench;
-}	t_opts;
-
-typedef struct s_res
-{
-	t_ctx		ctx;
-	const char	*strategy_name;
-	const char	*complexity;
-	double		disorder;
-}	t_res;
-
-size_t	ft_strlen(const char *s);
-int		ft_isdigit(int c);
-void	ft_putnbr_fd(int n, int fd);
-int		ft_strcmp(char *s1, char *s2);
-size_t	ft_strlen(const char *s);
-void	ft_putchar_fd(char c, int fd);
-
-int	stack_push(t_stack *s, int val);
-int	stack_at(const t_stack *s, int idx);
-int	stack_init(t_stack *s, int cap_elems);
-void	stack_free(t_stack *s);
-int	stack_pop(t_stack *s, int *out);
-
-# endif
+#endif
