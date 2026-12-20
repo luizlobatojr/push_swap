@@ -6,7 +6,7 @@
 /*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/09 18:36:49 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/20 19:46:15 by lubatist         ###   ########.fr       */
+/*   Updated: 2026/12/20 23:36:28 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -25,10 +25,26 @@ typedef struct s_node
 	struct s_node	*next;
 }	t_node;
 
+typedef struct s_bench
+{
+	unsigned long long	sa;
+	unsigned long long	sb;
+	unsigned long long	ss;
+	unsigned long long	pa;
+	unsigned long long	pb;
+	unsigned long long	ra;
+	unsigned long long	rb;
+	unsigned long long	rr;
+	unsigned long long	rra;
+	unsigned long long	rrb;
+	unsigned long long	rrr;
+}	t_bench;
+
 typedef struct s_stack
 {
 	t_node	*top;
 	int		size;
+	t_bench	*bench;
 }	t_stack;
 
 typedef enum e_strategy
@@ -39,7 +55,7 @@ typedef enum e_strategy
 	STRATEGY_COMPLEX
 }	t_strategy;
 
-t_strategy	ft_select_adaptive(double disorder);
+t_strategy	ft_select_adaptive(int size, double disorder);
 void		ft_stack_init(t_stack *stack);
 t_node		*ft_node_new(int value);
 void		ft_stack_add_back(t_stack *stack, t_node *new_node);
@@ -77,5 +93,7 @@ int			ft_parse_options(int argc, char **argv,
 				t_strategy *strategy, int *bench);
 int			ft_is_option(const char *arg);
 double		ft_compute_disorder(t_stack *stack);
+void		ft_print_bench(t_bench *bench, double disorder,
+				t_strategy strategy);
 
 #endif

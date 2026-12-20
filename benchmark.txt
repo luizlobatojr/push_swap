@@ -1,0 +1,8 @@
+[bench] disorder: 50.81%
+[bench] strategy: Complex
+[bench] complexity: O(n log n)
+[bench] total_ops: 1084
+[bench] sa: 0 sb: 0 ss: 0
+[bench] pa: 384 pb: 384
+[bench] ra: 316 rb: 0 rr: 0
+[bench] rra: 0 rrb: 0 rrr: 0

@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   stack_init.c                                       :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: lubatist <lubatist@student.42porto.com>    +#+  +:+       +#+        */
+/*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/15 19:01:01 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/15 19:16:09 by lubatist         ###   ########.fr       */
+/*   Updated: 2026/12/20 20:03:20 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,4 +16,5 @@ void	ft_stack_init(t_stack *stack)
 {
 	stack->top = NULL;
 	stack->size = 0;
+	stack->bench = NULL;
 }

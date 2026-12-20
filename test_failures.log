@@ -1,76 +1,37 @@
---simple não ordena 5 4 3 2 1
---medium não ordena 5 4 3 2 1
---complex não ordena 5 4 3 2 1
---adaptive não ordena 5 4 3 2 1
-Sem flag difere de --adaptive
-3 números: 9 ops, máximo 5 -> 0 2 1
-3 números: 10 ops, máximo 5 -> 1 0 2
+3 números: 8 ops, máximo 5 -> 0 2 1
+3 números: 9 ops, máximo 5 -> 1 0 2
 3 números: 10 ops, máximo 5 -> 1 2 0
 3 números: 9 ops, máximo 5 -> 2 0 1
 3 números: 10 ops, máximo 5 -> 2 1 0
-5 números: 25 ops, máximo 15 -> 1 5 2 4 3
+5 números: 16 ops, máximo 15 -> 1 5 2 4 3
 5 números: 25 ops, máximo 15 -> 5 1 4 2 3
 5 números: 25 ops, máximo 15 -> 3 5 1 4 2
-25 ops: 0 1 2 4 3
-25 ops: 0 1 3 2 4
-25 ops: 0 1 3 4 2
-25 ops: 0 1 4 2 3
-25 ops: 0 1 4 3 2
-25 ops: 0 2 1 3 4
-25 ops: 0 2 1 4 3
-25 ops: 0 2 3 1 4
-25 ops: 0 2 3 4 1
-25 ops: 0 2 4 1 3
-25 ops: 0 2 4 3 1
-25 ops: 0 3 1 2 4
-25 ops: 0 3 1 4 2
-25 ops: 0 3 2 1 4
-25 ops: 0 3 2 4 1
-25 ops: 0 3 4 1 2
+16 ops: 0 1 4 2 3
+16 ops: 0 1 4 3 2
+16 ops: 0 2 4 3 1
+16 ops: 0 3 1 2 4
 25 ops: 0 3 4 2 1
-25 ops: 0 4 1 2 3
-25 ops: 0 4 1 3 2
-25 ops: 0 4 2 1 3
+16 ops: 0 4 1 2 3
+16 ops: 0 4 1 3 2
 25 ops: 0 4 2 3 1
 25 ops: 0 4 3 1 2
 25 ops: 0 4 3 2 1
-25 ops: 1 0 2 3 4
-25 ops: 1 0 2 4 3
-25 ops: 1 0 3 2 4
-25 ops: 1 0 3 4 2
-25 ops: 1 0 4 2 3
-25 ops: 1 0 4 3 2
-25 ops: 1 2 0 3 4
-25 ops: 1 2 0 4 3
-25 ops: 1 2 3 0 4
-25 ops: 1 2 3 4 0
-25 ops: 1 2 4 0 3
 25 ops: 1 2 4 3 0
-25 ops: 1 3 0 2 4
-25 ops: 1 3 0 4 2
-25 ops: 1 3 2 0 4
+16 ops: 1 3 2 0 4
 25 ops: 1 3 2 4 0
 25 ops: 1 3 4 0 2
 25 ops: 1 3 4 2 0
-25 ops: 1 4 0 2 3
 25 ops: 1 4 0 3 2
 25 ops: 1 4 2 0 3
 25 ops: 1 4 2 3 0
 25 ops: 1 4 3 0 2
 25 ops: 1 4 3 2 0
-25 ops: 2 0 1 3 4
-25 ops: 2 0 1 4 3
-25 ops: 2 0 3 1 4
-25 ops: 2 0 3 4 1
-25 ops: 2 0 4 1 3
+17 ops: 2 0 1 3 4
 25 ops: 2 0 4 3 1
-25 ops: 2 1 0 3 4
-25 ops: 2 1 0 4 3
-25 ops: 2 1 3 0 4
+16 ops: 2 1 0 3 4
 25 ops: 2 1 3 4 0
 25 ops: 2 1 4 0 3
 25 ops: 2 1 4 3 0
-25 ops: 2 3 0 1 4
 25 ops: 2 3 0 4 1
 25 ops: 2 3 1 0 4
 25 ops: 2 3 1 4 0
@@ -82,13 +43,12 @@ Sem flag difere de --adaptive
 25 ops: 2 4 1 3 0
 25 ops: 2 4 3 0 1
 25 ops: 2 4 3 1 0
-25 ops: 3 0 1 2 4
-25 ops: 3 0 1 4 2
-25 ops: 3 0 2 1 4
+17 ops: 3 0 1 2 4
+16 ops: 3 0 2 1 4
 25 ops: 3 0 2 4 1
 25 ops: 3 0 4 1 2
 25 ops: 3 0 4 2 1
-25 ops: 3 1 0 2 4
+16 ops: 3 1 0 2 4
 25 ops: 3 1 0 4 2
 25 ops: 3 1 2 0 4
 25 ops: 3 1 2 4 0
@@ -106,7 +66,7 @@ Sem flag difere de --adaptive
 25 ops: 3 4 1 2 0
 25 ops: 3 4 2 0 1
 25 ops: 3 4 2 1 0
-25 ops: 4 0 1 2 3
+19 ops: 4 0 1 2 3
 25 ops: 4 0 1 3 2
 25 ops: 4 0 2 1 3
 25 ops: 4 0 2 3 1
@@ -130,13 +90,3 @@ Sem flag difere de --adaptive
 25 ops: 4 3 1 2 0
 25 ops: 4 3 2 0 1
 25 ops: 4 3 2 1 0
-stdout inválido com --bench
-Falta a percentagem de desordem
-Falta o nome da estratégia
-Falta a classe de complexidade
-Ordenado devia dar ~0%, deu ''
-Invertido devia dar ~100%, deu ''
---simple não ordena -> 160 19 73 32 68 20 88 70 112 33 163 26 72 31 128 29 188 185 1 89 119 85 130 122 197 22 40 150 2 161 120 59 174 93 126 181 132 98 28 175 135 136 5 114 167 96 79 147 173 103 
---medium não ordena -> 160 19 73 32 68 20 88 70 112 33 163 26 72 31 128 29 188 185 1 89 119 85 130 122 197 22 40 150 2 161 120 59 174 93 126 181 132 98 28 175 135 136 5 114 167 96 79 147 173 103 
---complex não ordena -> 160 19 73 32 68 20 88 70 112 33 163 26 72 31 128 29 188 185 1 89 119 85 130 122 197 22 40 150 2 161 120 59 174 93 126 181 132 98 28 175 135 136 5 114 167 96 79 147 173 103 
---adaptive não ordena -> 160 19 73 32 68 20 88 70 112 33 163 26 72 31 128 29 188 185 1 89 119 85 130 122 197 22 40 150 2 161 120 59 174 93 126 181 132 98 28 175 135 136 5 114 167 96 79 147 173 103 

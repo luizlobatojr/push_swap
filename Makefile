@@ -6,7 +6,7 @@
 #    By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
 #    Created: 2026/12/09 14:26:57 by lubatist          #+#    #+#              #
-#    Updated: 2026/12/20 19:45:02 by lubatist         ###   ########.fr        #
+#    Updated: 2026/12/20 22:22:05 by lubatist         ###   ########.fr        #
 #                                                                              #
 # **************************************************************************** #
 
@@ -49,7 +49,8 @@ SRCS = src/main.c \
        src/algorithms/simple/simple_sort.c \
        src/parsing/parse_options.c \
        src/disorder/compute_disorder.c \
-       src/disorder/select_strategy.c 
+       src/disorder/select_strategy.c \
+       src/benchmark/bench_report.c 
 
 OBJS = $(SRCS:.c=.o)
 

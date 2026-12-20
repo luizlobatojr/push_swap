@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   rrr.c                                              :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: lubatist <lubatist@student.42porto.com>    +#+  +:+       +#+        */
+/*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/16 10:41:08 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/16 11:08:51 by lubatist         ###   ########.fr       */
+/*   Updated: 2026/12/20 20:08:42 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -28,5 +28,11 @@ void	rrr(t_stack *stack_a, t_stack *stack_b)
 	if (rotated_b)
 		ft_reverse_rotate(stack_b);
 	if (rotated_a || rotated_b)
+	{
+		if (stack_a && stack_a->bench)
+			stack_a->bench->rrr++;
+		else if (stack_b && stack_b->bench)
+			stack_b->bench->rrr++;
 		write(1, "rrr\n", 4);
+	}
 }

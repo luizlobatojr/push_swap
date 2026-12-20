@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   sa.c                                               :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: lubatist <lubatist@student.42porto.com>    +#+  +:+       +#+        */
+/*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/16 05:32:18 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/16 05:58:07 by lubatist         ###   ########.fr       */
+/*   Updated: 2026/12/20 20:04:20 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,6 +14,9 @@
 
 void	sa(t_stack *stack)
 {
-	if (ft_swap_top(stack))
+	{
+		if (stack->bench)
+			stack->bench->sa++;
 		write(1, "sa\n", 3);
+	}
 }
