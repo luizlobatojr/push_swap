@@ -3,16 +3,16 @@
 /*                                                        :::      ::::::::   */
 /*   simple_sort.c                                      :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: lubatist <lubatist@student.42porto.com>    +#+  +:+       +#+        */
+/*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/18 06:31:49 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/18 08:28:23 by lubatist         ###   ########.fr       */
+/*   Updated: 2026/12/20 19:15:11 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "push_swap.h"
 
-static void	move_max_to_top(t_stack *stack, int position)
+static void	move_min_to_top(t_stack *stack, int position)
 {
 	int	steps;
 
@@ -68,7 +68,7 @@ void	simple_sort(t_stack *stack_a, t_stack *stack_b)
 	while (stack_a->size > 0)
 	{
 		position = find_min_position(stack_a);
-		move_max_to_top(stack_a, position);
+		move_min_to_top(stack_a, position);
 		pb(stack_a, stack_b);
 	}
 	while (stack_b->size > 0)

@@ -1,14 +1,14 @@
-#******************************************************************************#
+# **************************************************************************** #
 #                                                                              #
 #                                                         :::      ::::::::    #
 #    Makefile                                           :+:      :+:    :+:    #
 #                                                     +:+ +:+         +:+      #
-#    By: lubatist <lubatist@student.42porto.com>    +#+  +:+       +#+         #
+#    By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+         #
 #                                                 +#+#+#+#+#+   +#+            #
-#    Created: 2026/12/17 14:26:57 by lubatist          #+#    #+#              #
-#    Updated: 2026/12/18 08:02:05 by lubatist         ###   ########.fr        #
+#    Created: 2026/12/09 14:26:57 by lubatist          #+#    #+#              #
+#    Updated: 2026/12/20 19:45:02 by lubatist         ###   ########.fr        #
 #                                                                              #
-#******************************************************************************#
+# **************************************************************************** #
 
 NAME = push_swap
 
@@ -46,7 +46,10 @@ SRCS = src/main.c \
        src/algorithms/radix/radix_sort.c \
        src/algorithms/medium/medium_utils.c \
        src/algorithms/medium/medium_sort.c \
-       src/algorithms/simple/simple_sort.c
+       src/algorithms/simple/simple_sort.c \
+       src/parsing/parse_options.c \
+       src/disorder/compute_disorder.c \
+       src/disorder/select_strategy.c 
 
 OBJS = $(SRCS:.c=.o)
 

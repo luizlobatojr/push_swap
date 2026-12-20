@@ -3,10 +3,10 @@
 /*                                                        :::      ::::::::   */
 /*   parse_args.c                                       :+:      :+:    :+:   */
 /*                                                    +:+ +:+         +:+     */
-/*   By: lubatist <lubatist@student.42porto.com>    +#+  +:+       +#+        */
+/*   By: lubatist <lubatist@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/17 13:00:39 by lubatist          #+#    #+#             */
-/*   Updated: 2026/12/17 13:54:25 by lubatist         ###   ########.fr       */
+/*   Updated: 2026/12/20 19:31:04 by lubatist         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -67,8 +67,11 @@ int	ft_parse_args(int argc, char **argv, t_stack *stack)
 	i = 1;
 	while (i < argc)
 	{
-		if (!process_argument(argv[i], stack))
-			return (parse_error(stack));
+		if (!ft_is_option(argv[i]))
+		{
+			if (!process_argument(argv[i], stack))
+				return (parse_error(stack));
+		}
 		i++;
 	}
 	if (!ft_check_duplicates(stack))
